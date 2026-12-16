@@ -1,6 +1,6 @@
 const fs = require('node:fs'),
   path = require('node:path')
-const base = 'release/Vortex',
+const base = '../release/Vortex',
   target = base + '/resources/app'
 if (process.platform !== 'win32')
   throw Error('Run the portable build on Windows')
@@ -9,10 +9,11 @@ fs.cpSync(path.dirname(require('electron')), base, { recursive: true })
 fs.renameSync(base + '/electron.exe', base + '/Vortex.exe')
 fs.copyFileSync('package.json', target + '/package.json')
 fs.copyFileSync('README.md', base + '/README.md')
+fs.cpSync('build', target + '/build', { recursive: true })
 fs.cpSync('desktop', target + '/desktop', { recursive: true })
 const assets = path.resolve(target, 'dist', 'assets')
 if (fs.existsSync(assets)) {
-  const workspace = fs.realpathSync('.')
+  const workspace = fs.realpathSync('..')
   if (
     fs.realpathSync(assets) !==
     path.join(

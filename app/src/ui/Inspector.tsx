@@ -45,7 +45,10 @@ export function Tree() {
             (o.hidden ? 'hidden' : '')
           }
           style={{ paddingLeft: 7 + d * 16 }}
-          onClick={(e) => select(o.id, e.shiftKey || e.ctrlKey)}
+          onClick={(e) => {
+            set({ referencePanel: false })
+            select(o.id, e.shiftKey || e.ctrlKey)
+          }}
           onDoubleClick={() => camera('Frame')}
           onContextMenu={(e) => {
             e.preventDefault()
@@ -331,6 +334,14 @@ export function Inspector() {
                   type="checkbox"
                   checked={s.vertexSnap}
                   onChange={() => set({ vertexSnap: !s.vertexSnap })}
+                />
+              </label>
+              <label>
+                Edge snap
+                <input
+                  type="checkbox"
+                  checked={s.edgeSnap}
+                  onChange={() => set({ edgeSnap: !s.edgeSnap })}
                 />
               </label>
               <label>

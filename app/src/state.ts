@@ -30,13 +30,13 @@ export function rememberCamera(state: Project['view']['camera']) {
   cameraState = state
 }
 export function serialize() {
-  const { p, snap, local, shade } = get()
+  const { p, snap, local, shade, meshOpacity } = get()
   return JSON.stringify({
     ...p,
     view: {
       ...p.view,
       camera: cameraState,
-      preferences: { snap, local, shade },
+      preferences: { snap, local, shade, meshOpacity },
     },
   })
 }
@@ -58,6 +58,11 @@ type State = {
   local: boolean
   snap: boolean
   vertexSnap: boolean
+  edgeSnap: boolean
+  meshOpacity: number
+  referenceId?: string
+  referencePanel: boolean
+  alignRefs: boolean
   shade: string
   xray: boolean
   ortho: boolean
@@ -85,6 +90,10 @@ export const useStore = create<State>(() => ({
   local: false,
   snap: false,
   vertexSnap: false,
+  edgeSnap: false,
+  meshOpacity: 1,
+  referencePanel: false,
+  alignRefs: false,
   shade: 'Material',
   xray: false,
   ortho: false,
@@ -136,6 +145,9 @@ export function reset(p: Project, path = '', recovered = false) {
     snap: p.view.preferences?.snap ?? false,
     local: p.view.preferences?.local ?? false,
     dirty: recovered,
+    referenceId: p.references[0]?.id,
+    referencePanel: !!p.references.length,
+    meshOpacity: p.view.preferences?.meshOpacity ?? 1,
     ids: p.objects[0] ? [p.objects[0].id] : [],
     mode: 'Object',
     tool: 'Select',

@@ -26,6 +26,8 @@ import { Btn, Menu, Resize, dialog, popup, type Items } from './ui/widgets'
 import { Tree, Inspector } from './ui/Inspector'
 import { Timeline, addKey, play, newClip } from './ui/Timeline'
 import { Dialog } from './ui/Dialog'
+import { References } from './ui/References'
+import { addReferences, finishTrace, startTrace } from './references'
 import './style.css'
 const actions: Record<string, () => unknown> = {
   'New project': fresh,
@@ -98,6 +100,7 @@ export const shortcuts: Record<string, string> = Object.assign(
 )
 function keydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
+    if (get().tool === 'Place vertex') set({ tool: 'Select', parts: [] })
     camera('Cancel')
     dialog('')
     return
@@ -107,6 +110,11 @@ function keydown(e: KeyboardEvent) {
     /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)
   )
     return
+  if (e.key === 'Enter' && get().tool === 'Place vertex') {
+    e.preventDefault()
+    finishTrace()
+    return
+  }
   const k =
     (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') +
     (e.shiftKey ? 'Shift+' : '') +
@@ -181,6 +189,7 @@ function App() {
   ]
   const menus: Record<string, Items> = {
     File: [
+      ['Add Reference Image', () => addReferences()],
       item('New project'),
       item('Open project'),
       ['Recent projects', () => dialog('Recent projects')],
@@ -221,6 +230,8 @@ function App() {
     ],
   }
   const addItems: Items = [
+    ['Add Reference Image', () => addReferences()],
+    ['New trace mesh', () => startTrace()],
     ...shapes.map((n): Items[number] => [n, () => create(n)]),
     ['Custom dimensions', () => dialog('Add mesh')],
     ['Character', () => dialog('Character')],
@@ -280,8 +291,11 @@ function App() {
         ][i],
         actions[n],
       ])
+  if (s.mode === 'Edit')
+    toolbar.push(['Place vertex', L.PenTool, () => startTrace(false)])
   toolbar.push(
     null,
+    ['Add Reference Image', L.ImagePlus, () => addReferences()],
     ['Add mesh', L.Box, () => dialog('Add mesh')],
     ['Character', L.PersonStanding, () => dialog('Character')],
   )
@@ -411,6 +425,17 @@ function App() {
           </nav>
           <div
             className="viewport"
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes('Files')) {
+                e.preventDefault()
+                e.dataTransfer.dropEffect = 'copy'
+              }
+            }}
+            onDrop={(e) => {
+              e.preventDefault()
+              if (e.dataTransfer.files.length)
+                void addReferences([...e.dataTransfer.files])
+            }}
             ref={ref}
             onContextMenu={(e) => {
               e.preventDefault()
@@ -537,6 +562,20 @@ function App() {
                 }}
               />
             </div>
+            {s.tool === 'Place vertex' && (
+              <div className="traceHint">
+                <span>{s.parts.length} points</span>
+                <Btn title="Create face" click={finishTrace}>
+                  Create face ↵
+                </Btn>
+                <Btn
+                  title="Stop placing"
+                  click={() => set({ tool: 'Select', parts: [] })}
+                >
+                  Esc
+                </Btn>
+              </div>
+            )}
             <div className="hint">
               <L.Mouse /> RMB Orbit <i /> MMB Pan <i /> Scroll Zoom
             </div>
@@ -551,7 +590,8 @@ function App() {
               }
             />
             <Tree />
-            <Inspector />
+            <References />
+            {!s.referencePanel && <Inspector />}
           </aside>
         )}
       </div>
@@ -569,7 +609,7 @@ function App() {
           </div>
         ))}
         <i />
-        Vortex 0.1
+        Vortex 0.2
       </footer>
       <Menu />
       {s.dialog && <Dialog key={s.dialog} />}{' '}

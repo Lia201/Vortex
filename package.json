@@ -1,37 +1,15 @@
 {
-  "name": "vortex",
+  "name": "vortex-products",
   "private": true,
-  "version": "0.1.0",
-  "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build --base=./",
-    "preview": "vite preview",
-    "desktop": "npm run build && electron .",
-    "start": "electron .",
-    "test": "tsx --test tests/*.test.ts",
-    "package": "npm run build && node desktop/package.cjs",
-    "test:desktop": "npm run build && node tests/check.cjs"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.12",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.187.0",
-    "electron": "45.0.0",
-    "playwright-core": "^1.66.0",
-    "prettier": "^3.10.3",
-    "tsx": "^4.23.16",
-    "typescript": "~7.0.2",
-    "vite": "^8.4.3"
-  },
-  "dependencies": {
-    "immer": "^11.2.14",
-    "lucide-react": "^1.93.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "three": "^0.187.0",
-    "zustand": "^5.1.0"
-  },
-  "main": "desktop/main.cjs"
+    "dev": "npm --prefix website run dev",
+    "build": "npm --prefix website run build",
+    "desktop": "npm --prefix app run desktop",
+    "start": "npm --prefix app start",
+    "test": "npm --prefix app test",
+    "test:desktop": "npm --prefix app run test:desktop",
+    "package": "npm --prefix app run package",
+    "installer": "npm --prefix app run installer",
+    "distribute": "npm run installer && node website/build.mjs --stage && npm run build"
+  }
 }

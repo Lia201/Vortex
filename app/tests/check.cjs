@@ -9,7 +9,7 @@ const fs = require('node:fs'),
     binary = path.join(dir, 'test.glb')
   const app = await electron.launch({
     executablePath: process.env.VORTEX_PACKAGED
-      ? path.resolve('release/Vortex/Vortex.exe')
+      ? path.resolve('../release/Vortex/Vortex.exe')
       : undefined,
     args: [
       ...(process.env.VORTEX_PACKAGED ? [] : ['.']),

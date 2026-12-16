@@ -1,0 +1,41 @@
+appId: com.lia201.vortex
+productName: Vortex
+directories:
+  output: ../release/installer
+  buildResources: build
+files:
+  - dist/**/*
+  - desktop/main.cjs
+  - desktop/preload.cjs
+  - build/icon.png
+  - "!node_modules/**/*"
+asar: true
+electronDist: node_modules/electron/dist
+npmRebuild: false
+fileAssociations:
+  - ext: vortex
+    name: Vortex Project
+    role: Editor
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  artifactName: Vortex-Setup-${version}-x64.exe
+mac:
+  target: dmg
+  icon: build/icon.png
+  category: public.app-category.graphics-design
+linux:
+  target: AppImage
+  icon: build/icon.png
+  category: Graphics
+publish:
+  provider: github
+  owner: Lia201
+  repo: Vortex

@@ -14,6 +14,9 @@ import {
 } from './state'
 import { build, applyTR } from './core/geometry'
 import { transform, vec, edges, pair, descendants, type V } from './core/model'
+import { referenceLayer } from './referenceLayer'
+import { patchReference, placeVertex } from './references'
+import { views, type View, type Reference } from './core/references'
 export function mount(host: HTMLElement) {
   const scene = new T.Scene(),
     renderer = new T.WebGLRenderer({
@@ -21,6 +24,9 @@ export function mount(host: HTMLElement) {
       alpha: true,
       preserveDrawingBuffer: true,
     })
+  const guides = referenceLayer(() => {
+    invalid = true
+  })
   const canvas = renderer.domElement
   host.prepend(canvas)
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -290,6 +296,24 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
         l.renderOrder = 2
         overlay.add(l)
       }
+      if (s.tool === 'Place vertex' && s.parts.length > 1) {
+        const line = new T.Line(
+          new T.BufferGeometry().setFromPoints(
+            s.parts
+              .map((i) => g.verts[+i])
+              .filter(Boolean)
+              .map((v) => vec(v.p)),
+          ),
+          new T.LineBasicMaterial({
+            color: 0x56e2bf,
+            transparent: true,
+            depthTest: false,
+          }),
+        )
+        line.applyMatrix4(node.matrixWorld)
+        line.renderOrder = 6
+        overlay.add(line)
+      }
       if (s.component === 'Vertex') {
         const geo = new T.BufferGeometry().setFromPoints(
           g.verts.map((v) => vec(v.p)),
@@ -409,6 +433,7 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
                 s.axis,
                 s.falloff,
                 s.vertexSnap,
+                s.edgeSnap,
               )
             } else put(o, p, transform(node.matrix))
           }
@@ -433,6 +458,7 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
           s.axis,
           s.falloff,
           s.vertexSnap,
+          s.edgeSnap,
         )
         node.geometry.dispose()
         node.geometry = geometry(g)
@@ -449,6 +475,31 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
   })
   const ray = new T.Raycaster(),
     pointer = new T.Vector2()
+  let adjustment:
+    | {
+        base: Reference
+        preview: Reference
+        x: number
+        y: number
+        unit: number
+        kind: string
+      }
+    | undefined
+  function endAdjustment(commit = false) {
+    if (!adjustment) return
+    const { preview, base } = adjustment
+    adjustment = undefined
+    invalid = true
+    orbit.enabled = true
+    if (commit && get().p.references.includes(base))
+      patchReference(base.id, {
+        x: preview.x,
+        y: preview.y,
+        height: preview.height,
+        angle: preview.angle,
+      })
+  }
+  canvas.addEventListener('pointercancel', () => endAdjustment())
   let down: T.Vector2 | undefined, right: T.Vector2 | undefined
   const rectSelect = document.createElement('div')
   rectSelect.style.cssText =
@@ -461,6 +512,21 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
   }
   canvas.addEventListener('pointermove', (e) => {
     rectSelect.style.display = 'none'
+    if (adjustment) {
+      const { base, x, y, unit, kind } = adjustment,
+        dx = e.clientX - x,
+        dy = e.clientY - y
+      adjustment.preview = {
+        ...base,
+        ...(kind === 'rotate'
+          ? { angle: base.angle + dx * 0.5 }
+          : kind === 'scale'
+            ? { height: Math.max(0.001, base.height * Math.exp(-dy / 150)) }
+            : { x: base.x + dx * unit, y: base.y - dy * unit }),
+      }
+      invalid = true
+      return
+    }
     if (!down || drag || get().tool !== 'Select' || !(e.buttons & 1)) return
     const r = host.getBoundingClientRect()
     Object.assign(rectSelect.style, {
@@ -510,12 +576,47 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
     }
   }
   canvas.onpointerdown = (e) => {
+    const s = get()
+    const ref =
+      s.p.references.find((a) => a.id === s.referenceId) ?? s.p.references[0]
+    if (
+      e.altKey &&
+      e.button === 0 &&
+      s.referencePanel &&
+      ref &&
+      !ref.locked &&
+      !ref.hidden &&
+      !drag &&
+      (ref.view === 'All' || ref.view === host.dataset.view)
+    ) {
+      const h =
+        cam === ortho
+          ? 8 / ortho.zoom
+          : 2 *
+            Math.abs(cam.position.dot(cam.getWorldDirection(new T.Vector3()))) *
+            Math.tan((16 * Math.PI) / 180)
+      adjustment = {
+        base: ref,
+        preview: ref,
+        unit: h / canvas.clientHeight,
+        x: e.clientX,
+        y: e.clientY,
+        kind: e.shiftKey ? 'scale' : e.ctrlKey ? 'rotate' : 'move',
+      }
+      orbit.enabled = false
+      canvas.setPointerCapture(e.pointerId)
+      return
+    }
     if (e.button === 2) right = new T.Vector2(e.clientX, e.clientY)
     if (e.button === 0 && !gizmo.axis && !drag)
       down = new T.Vector2(e.clientX, e.clientY)
   }
   canvas.onpointerup = (e) => {
     rectSelect.style.display = 'none'
+    if (adjustment) {
+      endAdjustment(true)
+      return
+    }
     if (!down || drag || e.button !== 0) return
     const pos = down
     down = undefined
@@ -530,6 +631,20 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
       1 - ((e.clientY - rect.top) / rect.height) * 2,
     )
     ray.setFromCamera(pointer, cam)
+    if (get().tool === 'Place vertex') {
+      const h =
+        cam === ortho
+          ? 8 / ortho.zoom
+          : 2 *
+            cam.position.distanceTo(orbit.target) *
+            Math.tan((16 * Math.PI) / 180)
+      placeVertex(
+        ray.ray,
+        cam.getWorldDirection(new T.Vector3()),
+        (h * 12) / rect.height,
+      )
+      return
+    }
     const s = get(),
       hits = ray.intersectObject(model.root, true).filter((h) => {
         let a: T.Object3D | null = h.object
@@ -696,7 +811,15 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
     })
   }
   function view(name: string) {
+    if (views.includes(name as View) && !get().ortho) set({ ortho: true })
+    if (name === 'Home' && get().ortho) set({ ortho: false })
+    if (views.includes(name as View) || name === 'Home') {
+      orbit.enableDamping = false
+      orbit.update()
+      orbit.enableDamping = true
+    }
     const target = orbit.target,
+      distance = cam.position.distanceTo(orbit.target),
       dir = cam.position.clone().sub(target).normalize()
     const saved = get().p.view.camera
     if (name === 'Restore' && saved) {
@@ -711,7 +834,11 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
       const box = new T.Box3().setFromObject(node)
       if (box.isEmpty()) {
         target.set(0, 0, 0)
-        cam.position.copy(dir.multiplyScalar(9))
+        cam.position.copy(dir.multiplyScalar(12))
+        ortho.zoom = 1
+        resize()
+        orbit.update()
+        invalid = true
         return
       }
       box.getCenter(target)
@@ -750,10 +877,7 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
       if (dirs[name])
         cam.position
           .copy(target)
-          .addScaledVector(
-            vec(dirs[name]).normalize(),
-            cam.position.distanceTo(target),
-          )
+          .addScaledVector(vec(dirs[name]).normalize(), distance)
     }
     resize()
     orbit.update()
@@ -761,6 +885,7 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
   }
   function command(e: Event) {
     const name = (e as CustomEvent).detail
+    if (name === 'Cancel') endAdjustment()
     if (name === 'Cancel' && drag) {
       cancelled = true
       gizmo.reset()
@@ -837,7 +962,26 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
       zoom: ortho.zoom,
     })
     invalid = false
-    renderer.render(scene, cam)
+    const axis = guides.sync(
+      adjustment
+        ? s.p.references.map((r) =>
+            adjustment?.base === r ? adjustment.preview : r,
+          )
+        : s.p.references,
+      cam,
+      cam === ortho,
+    )
+    host.dataset.view = axis ?? (cam === ortho ? 'Orthographic' : 'Perspective')
+    for (const m of model.mats) {
+      const opacity = s.meshOpacity * (s.xray ? 0.38 : 1)
+      if (m.opacity !== opacity) {
+        m.opacity = opacity
+        m.transparent = opacity < 1
+        m.depthWrite = opacity === 1
+        m.needsUpdate = true
+      }
+    }
+    guides.render(renderer, scene, cam)
     drawOutline()
     const inv = cam.quaternion.clone().invert()
     host.querySelectorAll<HTMLElement>('[data-axis]').forEach((el, i) => {
@@ -859,6 +1003,7 @@ gl_FragColor=vec4(.33,.94,.79,(b-a)*.96);}`,
     gizmo.dispose()
     orbit.dispose()
     dispose(scene)
+    guides.dispose()
     mask.dispose()
     silhouette.dispose()
     dispose(quadScene)

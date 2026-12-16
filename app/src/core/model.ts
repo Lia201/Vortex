@@ -49,7 +49,9 @@ export type Clip = {
   keys: Key[]
   smooth?: boolean
 }
+import { validateReferences, type Reference } from './references'
 export type Project = {
+  references: Reference[]
   version: 1
   name: string
   objects: Obj[]
@@ -60,7 +62,12 @@ export type Project = {
     axes: boolean
     snap: number
     camera?: { eye: V; target: V; ortho: boolean; zoom: number }
-    preferences?: { snap: boolean; local: boolean; shade: string }
+    preferences?: {
+      snap: boolean
+      local: boolean
+      shade: string
+      meshOpacity?: number
+    }
   }
 }
 export const empty = (): Mesh => ({
@@ -99,6 +106,7 @@ export const clip = (name = 'Action'): Clip => ({
 export function blank(name = 'Untitled'): Project {
   return {
     version: 1,
+    references: [],
     name,
     objects: [],
     materials: [mat('Clay', '#c2c9d6')],
@@ -286,6 +294,14 @@ export function readProject(text: string): Project {
     typeof p.name !== 'string'
   )
     throw Error('Unsupported or incomplete Vortex project')
+  p.references ??= []
+  validateReferences(p.references)
+  const opacity = p.view.preferences?.meshOpacity
+  if (
+    opacity !== undefined &&
+    (!Number.isFinite(opacity) || opacity < 0 || opacity > 1)
+  )
+    throw Error('Invalid mesh opacity')
   const camera = p.view.camera
   if (
     camera &&

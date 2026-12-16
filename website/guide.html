@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Editor guide · Vortex</title>
+    <link rel="stylesheet" href="./site.css" />
+    <link rel="icon" href="./assets/icon.svg" />
+  </head>
+  <body>
+    <header>
+      <nav class="wrap">
+        <a class="brand" href="./index.html"
+          ><img
+            width="38"
+            height="38"
+            src="./assets/icon.svg"
+            alt=""
+          />VORTEX</a
+        ><a href="./index.html#download">Download Vortex ↓</a>
+      </nav>
+    </header>
+    <main class="wrap block guide">
+      <div class="kicker">Documentation · 0.2.0</div>
+      <h1>Editor guide</h1>
+      <p>
+        Open Vortex and try the Fox Ranger project. It contains editable
+        geometry and an Idle clip. Press Space to preview it, then choose Object
+        to return to modelling.
+      </p>
+      <img src="./assets/editor.jpg" alt="Fox Ranger selected in Vortex" />
+      <h2>Navigate the viewport</h2>
+      <p>
+        Right-drag to orbit, middle-drag to pan and scroll to zoom. Press
+        <strong>F</strong> to frame the selection. Use the viewport menu at the
+        top left for the six orthographic directions. Select Home to return to
+        perspective.
+      </p>
+      <h2>Set up a turnaround</h2>
+      <p>
+        Choose <strong>File → New project</strong>. Drop one or more drawings
+        onto the viewport or choose <strong>File → Add Reference Image</strong>.
+        PNG, JPEG, WebP, BMP and GIF images are accepted. Vortex captures the
+        first frame of an animated GIF.
+      </p>
+      <p>
+        Open <strong>References</strong> below the hierarchy. Choose Front for
+        the first picture and Right for the profile. If both views share one
+        sheet, duplicate it and offset each copy. Set the height so the feet and
+        shoulders coincide in both views. The aspect ratio stays fixed.
+      </p>
+      <p>
+        In the References panel, use the X and Y offsets, angle and height
+        controls. With an unlocked reference selected, Alt-drag in the viewport
+        to move it. Add Shift and drag vertically to resize or add Ctrl and drag
+        horizontally to rotate. Press Escape to cancel a drag.
+      </p>
+      <p>
+        Use the crosshair to center the picture at the world origin. The switch
+        above the list also centers future imports. Use the two flip buttons to
+        reverse either axis. Set the image opacity and choose Behind or Front.
+        Lock the image when aligned. A locked guide still has a visibility
+        toggle. References never receive mesh selections.
+      </p>
+      <h2>Trace your first polygon</h2>
+      <img
+        src="./assets/references.jpg"
+        alt="Placing vertices over a Fox Ranger reference in front view"
+        loading="lazy"
+      />
+      <p>
+        With Front active, select <strong>New trace mesh</strong>. Click around
+        the outline of a small part in order, then press <strong>Enter</strong>.
+        This creates a face on the plane through the mesh origin. Press
+        <strong>E</strong> to extrude it. Switch to Right view and move the new
+        face to adjust depth.
+      </p>
+      <p>
+        To add points to the active mesh, choose Edit and the pen tool. Use
+        vertex snapping to reuse a nearby vertex or edge snapping to place a
+        point along a segment. A point placed on an edge does not automatically
+        split the surrounding faces. Use Knife to split selected edges. Set an
+        axis in Symmetry before placing points to mirror the trace.
+      </p>
+      <p>
+        Toggle Wireframe or X-ray in the viewport toolbar. Adjust mesh opacity
+        in References to see the drawing through solid faces. Click a reference
+        row to return to its assigned view. Choose All to keep a guide visible
+        as the camera moves.
+      </p>
+      <h2>Edit and paint</h2>
+      <p>
+        Press <strong>Tab</strong> for Edit mode. Keys
+        <strong>1, 2, 3</strong> select vertices, edges and faces. Shift-click
+        to add to the selection or drag a box. Use <strong>G, R, S</strong> for
+        move, rotate and scale, then drag the handles. Use the Mesh menu for
+        inset, bevel, subdivision and merging.
+      </p>
+      <p>
+        Choose Paint and a palette swatch, then click a face. Use a white base
+        for untinted texture painting. In the UV and texture editor, project the
+        UV layout and paint pixels or import an image.
+      </p>
+      <h2>Rig and animate</h2>
+      <img
+        src="./assets/rig.jpg"
+        alt="Character skeleton overlaid in the viewport"
+        loading="lazy"
+      />
+      <p>
+        Select the top-level character and choose
+        <strong>Character → Rigging → Auto-rig character</strong>. In Animate,
+        scrub the timeline and transform a bone to add a keyframe. Use clip
+        settings to choose a walk or run preset, set the frame rate and edit
+        interpolation.
+      </p>
+      <h2>Save and export</h2>
+      <p>
+        <strong>Ctrl+S</strong> saves an editable .vortex project. Images are
+        embedded, so the source drawings can be moved after saving. Ctrl+Shift+S
+        saves a separate copy. Ctrl+Z and Ctrl+Shift+Z undo and redo changes.
+      </p>
+      <p>
+        Use <strong>Export</strong> to write GLB, glTF or OBJ assets. GLB
+        bundles textures and animation in one file. OBJ is for geometry and UVs.
+        References are excluded in every format.
+      </p>
+      <a class="secondary" href="./index.html">← Return to Vortex</a>
+    </main>
+  </body>
+</html>

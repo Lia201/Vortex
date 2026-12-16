@@ -36,6 +36,7 @@ async function open(file) {
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null)
   win = new BrowserWindow({
+    icon: path.join(__dirname, '..', 'build', 'icon.png'),
     width: 1480,
     height: 960,
     minWidth: 940,

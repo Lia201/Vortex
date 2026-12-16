@@ -1,3 +1,4 @@
+import { nearestEdge } from './references'
 import { Matrix4, Vector3 } from 'three'
 import {
   append,
@@ -33,6 +34,7 @@ export function moveVertices(
   axis = -1,
   radius = 0,
   snap = false,
+  snapEdge = false,
 ) {
   const original = g.verts.map((v) => vec(v.p)),
     set = new Set(indices),
@@ -45,16 +47,17 @@ export function moveVertices(
         i,
       ]),
     )
-  if (snap && indices.length) {
+  if ((snap || snapEdge) && indices.length) {
     const center = mean(g, indices).applyMatrix4(m)
     let distance = Infinity,
       closest: Vector3 | undefined
     original.forEach((v, i) => {
-      if (!set.has(i) && v.distanceTo(center) < distance) {
+      if (snap && !set.has(i) && v.distanceTo(center) < distance) {
         distance = v.distanceTo(center)
         closest = v
       }
     })
+    if (snapEdge) closest = nearestEdge(g, center, set, distance) ?? closest
     if (closest)
       m = new Matrix4()
         .makeTranslation(...closest.clone().sub(center).toArray())
