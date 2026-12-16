@@ -1,0 +1,277 @@
+================================================================================
+VORTEX 0.2.0 — PROJECT ANALYSIS & USER GUIDE
+================================================================================
+
+1. PROJECT ANALYSIS
+--------------------------------------------------------------------------------
+Vortex 0.2.0 is an offline, Windows-targeted low-poly 3D character modelling,
+painting, rigging, and animation desktop editor paired with a static
+distribution website. It opens directly into an editable Fox Ranger demo
+character with an Idle animation clip.
+
+Repository Structure:
+- app/
+  The Electron + React + Three.js desktop editor (app/README.md, app/package.json):
+  * app/src/core/
+    - model.ts       : Polygon mesh model, UVs, hierarchy, clips, materials
+    - ops.ts         : Mesh editing operations & modifier stack evaluation
+    - shapes.ts      : 9 procedural primitives
+    - character.ts   : 7 parametric character templates
+    - references.ts  : Reference plane math & snapping helpers
+    - geometry.ts    : Three.js BufferGeometry conversion
+  * app/src/
+    - state.ts       : Zustand state + Immer patches (100-step undo/redo)
+    - viewport.ts    : Three.js WebGL 2 viewport, TransformControls, raycast picking
+    - rig.ts         : Auto-rigging, bone mirroring, distance binding, IK, presets
+    - interchange.ts : GLB, glTF, and OBJ import/export
+    - files.ts       : .vortex JSON persistence & IndexedDB recovery/recents
+    - actions.ts     : Primitive creation, painting, mesh ops, joining
+    - references.ts  : Reference image loading & vertex tracing
+  * app/src/ui/
+    - main.tsx       : Main app shell, menus, toolbars, shortcuts
+    - Inspector.tsx  : Scene hierarchy tree, Transform, Material palette, Modifiers
+    - References.tsx : Reference image manager & trace controls
+    - Texture.tsx    : UV layout editor & pixel paint canvas
+    - Timeline.tsx   : Animation timeline, scrubbing, playback, keyframes
+    - Dialog.tsx     : Modals (Character, Accessory, Rigging, IK, Animation,
+                       Mesh operation live preview, Import/Export, Shortcuts)
+  * app/desktop/
+    - main.cjs       : Sandboxed Electron 45 frameless window, atomic saves, IPC
+    - preload.cjs    : Restricted preload bridge
+    - launch.cjs / package.cjs : Launch & portable packaging scripts
+  * app/tests/
+    - Unit tests (npm test) and Playwright + Electron E2E tests (npm run test:desktop)
+
+- website/
+  Static landing page, bundled fonts/screenshots, and built-in editor guide
+  (website/guide.html) built with Vite.
+
+- release/
+  Contains a ready-to-run Windows x64 portable build (release/Vortex/Vortex.exe)
+  and NSIS installer (release/installer/Vortex-Setup-0.2.0-x64.exe).
+
+Notable Technical Limits (v0.2.0):
+- Topology tools work best on simple manifold low-poly meshes.
+- Modifiers accept up to 50,000 input faces (except Decimate). Subdivision is
+  linear, Array creates one offset copy, and Decimate uses vertex clustering.
+- UV projection and packing operate per polygon; seams are stored for reference
+  rather than connected-island unwrapping.
+- Export triangulates evaluated meshes and supports GLB, glTF, and OBJ (no FBX
+  or OBJ .mtl export).
+
+
+2. HOW TO LAUNCH VORTEX
+--------------------------------------------------------------------------------
+Pick any of these three methods on Windows:
+
+1. Run portable immediately:
+   Double-click release\Vortex\Vortex.exe (keep the release\Vortex folder intact).
+
+2. Install system-wide:
+   Run release\installer\Vortex-Setup-0.2.0-x64.exe (guided install + .vortex
+   file association).
+
+3. Run from source:
+   From the repository root, install dependencies (npm ci --prefix app) and run:
+     npm run desktop   (or "npm.cmd run desktop" in PowerShell)
+
+
+3. WORKSPACE LAYOUT
+--------------------------------------------------------------------------------
+- Top Menu Bar:
+  File, Edit, View, Mesh, Character, Animation, Help, active project filename
+  (click to rename project), Save button, and Export button.
+- Mode & Viewport Bar:
+  Switch between Object, Edit, Paint, Rig, and Animate modes; Undo/Redo; Add
+  dropdown; Local/Global transform space; Snap to grid magnet; Grid toggle;
+  X-ray toggle; Wireframe / Solid / Material shading; Inspector toggle.
+- Left Tool Rail:
+  Context-sensitive tools (Select, Move, Rotate, Scale, plus modelling,
+  painting, rigging, or animation tools depending on the active mode).
+- Right Sidebar:
+  Collapsible Scene hierarchy tree, References panel, and Inspector
+  (Transform, Material palette, Modifiers, Object settings).
+- Bottom Dock:
+  Timeline for playback, clip selection, scrubbing, and keyframing.
+
+
+4. STEP-BY-STEP GUIDE TO USING VORTEX
+--------------------------------------------------------------------------------
+
+STEP 1: VIEWPORT NAVIGATION & CAMERA
+- Orbit          : Right-click + drag (RMB)
+- Pan            : Middle-click + drag (MMB)
+- Zoom           : Mouse scroll wheel
+- Frame selection: Press F (or double-click an object in the Scene tree)
+- Preset views   : Click the axis compass in the bottom-right of the viewport
+                   or open the top-left camera dropdown (Front, Back, Left,
+                   Right, Top, Bottom, Home, All).
+- Perspective / Orthographic: Click the cube icon next to the axis compass.
+
+STEP 2: CREATING & ORGANIZING OBJECTS (OBJECT MODE)
+1. Start fresh or explore:
+   Vortex opens with Fox Ranger (press Space to preview its Idle clip). Choose
+   File -> New project (Ctrl+N) for a blank scene.
+2. Add geometry (Add menu or left tool rail):
+   - Primitives: Cube, Plane, Cylinder, Cone, UV Sphere, Icosphere, Capsule,
+     Torus, Prism, or Custom dimensions (to choose size & segment count).
+   - Character templates (Character -> Create character):
+     7 templates: Fox Ranger, Human, Chibi, Robot, Skeleton, Quadruped, Modular.
+     Adjust proportions: Height, Head, Shoulders, Torso, Arms, Legs, Hands,
+     Feet, Width.
+   - Accessories (select a body part, then Character -> Add accessory):
+     Hat, Hair, Shoulder armor, Belt, Backpack, Goggles.
+3. Select & Transform:
+   - Click in the viewport or Scene tree (Shift-click or box-drag for multiple
+     selections; A selects all).
+   - Press G (Move), R (Rotate), S (Scale), or Q (Select), then drag gizmo
+     handles. Press Esc to cancel a gizmo drag.
+   - Type exact numbers in the Inspector's Transform section.
+   - Toggle Local/Global space and Snap to grid (configure grid spacing under
+     View -> Viewport settings).
+4. Hierarchy & Scene Tree:
+   - Drag a tree row onto another row to parent it.
+   - Right-click a row to Frame, Duplicate, Unparent, Move up/down, or Delete.
+   - Use the eye/lock buttons to hide or lock objects.
+   - Use Edit -> Group, Join meshes, Origin to geometry, or Origin to world.
+
+STEP 3: LOW-POLY MODELLING (EDIT MODE & MODIFIERS)
+1. Select a mesh and press Tab (or click Edit).
+2. Switch component selection:
+   - 1 = Vertex
+   - 2 = Edge
+   - 3 = Face
+   Shift-click or box-drag for multi-selection; A selects all. In X-ray mode,
+   Alt-click selects the farthest hit behind overlapping geometry. Right-click
+   the canvas or open the Mesh menu for mesh operations.
+3. Mesh Operations:
+   - E (Extrude) : Pull out selected faces or edges.
+   - I (Inset)   : Inset selected faces.
+   - K (Knife)   : Select opposite edges on a face, then cut across them.
+   - Loop cut    : Select one edge on a quad loop to slice around it.
+   - Select loop : Mesh -> Select loop selects an edge ring from a selected edge.
+   - Additional operations: Bevel, Subdivide, Merge, Merge by distance,
+     Dissolve, Bridge, Fill, Duplicate, Separate, Triangulate, Flip normals,
+     Recalculate normals, Delete.
+   - Live Preview: Mesh -> Adjust operation previews distance/fraction sliders
+     before applying (Extrude, Inset, Bevel, Knife, Duplicate, Merge by distance).
+4. Edit Helpers (in Inspector):
+   - Symmetry (Off / X / Y / Z): Mirrors vertex edits across the selected axis.
+   - Vertex snap / Edge snap   : Snaps moved or placed vertices to existing mesh.
+   - Soft radius               : Proportional falloff around selected vertices.
+5. Modifiers (Inspector -> Modifiers -> +):
+   - Available modifiers: Mirror, Array, Solidify, Subdivision, Decimate.
+   - Toggle with the eye icon; click the checkmark (Apply) to bake modifiers
+     into editable geometry before selecting generated faces.
+
+STEP 4: REFERENCE IMAGE TURNAROUND & TRACING
+1. Load images:
+   Drag and drop images onto the viewport, or choose File -> Add Reference Image.
+   Supported formats: PNG, JPG/JPEG, WebP, BMP, and the first frame of GIF.
+2. Assign views:
+   Open References in the right sidebar and assign each image to Front, Back,
+   Left, Right, Top, Bottom, or All (camera-facing). If front and side views
+   share one sheet, duplicate the reference and offset each copy.
+3. Align & Lock:
+   - With an unlocked reference selected in the References panel:
+       * Alt-drag in viewport               : Move
+       * Alt + Shift-drag vertically        : Scale / resize
+       * Alt + Ctrl-drag horizontally       : Rotate
+       * Esc                                : Cancel drag
+   - Or enter exact X, Y, Height, and Angle values. Use the crosshair button to
+     center at the world origin, flip horizontally/vertically, set Front/Behind
+     draw order, and adjust Reference opacity and Mesh opacity independently.
+   - Lock the reference when aligned so it cannot be moved accidentally.
+4. Trace geometry:
+   - Click New trace mesh (or use Place vertex pen tool in Edit mode to add
+     vertices to an existing mesh).
+   - Click points in order around the outline, then press Enter (or click
+     Create face) to build the polygon.
+   - Press E to extrude, then switch to Right or Left view to adjust depth.
+
+STEP 5: MATERIALS, PAINTING & UV / TEXTURE EDITING
+1. Material Palette (Inspector -> Material):
+   - Add (+) or duplicate swatches, change colors, rename materials, or click
+     the gear icon (Material settings) for Roughness, Metallic, texture import,
+     and palette JSON export/import.
+   - In Object or Edit mode, click Assign to object / Assign to selected faces.
+2. Paint Mode:
+   - Switch to Paint and choose a material swatch.
+   - Tools on left rail:
+       * Brush        : Assigns active material to faces within Radius.
+       * Vertex paint : Paints per-vertex colors within Radius.
+       * Fill         : Applies material to the entire object.
+       * Replace      : Swaps all faces matching the clicked material slot.
+       * Sample       : Eyedropper to pick a material from a face.
+   - Tip: Assign a white base material (Snow / #ffffff) for untinted vertex
+     colors and texture painting.
+3. UV & Texture Editor (open from Inspector or Paint context bar):
+   - UV layout tab:
+     Choose Face, Edge, or Vertex selection, drag to move UVs, use Project
+     (Unwrap, Planar, Cylinder, Box, Pack, Mark seams), and transform with
+     Rotate, Mirror, -, and +. Empty selection affects all UVs.
+   - Pixel paint tab:
+     Choose resolution (16x16, 32x32, 64x64, 128x128, 256x256), pick a paint
+     color, and draw pixels directly, or use Load texture / Save PNG / Clear.
+
+STEP 6: RIGGING & ANIMATION
+1. Auto-Rig a Character:
+   Select the character's root object and choose:
+     Character -> Rigging -> Auto-rig character
+   This builds Hips, Spine, and per-part bones with rigid weights.
+2. Manual Rigging & Skinning (Rig Mode -> Rigging dialog):
+   - Add bone               : Adds a bone (parented to active bone if selected).
+   - Mirror bone and weights: Mirrors selected bone and vertex weights across X.
+   - Bind mesh by distance  : Select a mesh and bind smoothly to up to 4 nearest
+                              bones per vertex.
+   - Weight paint           : Select a bone, enable Weight paint, set brush
+                              radius, click to add weight, Shift-click to remove.
+3. Animate Mode & Timeline:
+   - Scrub the timeline ruler or set a frame number, then transform a bone or
+     object to auto-insert a keyframe (or click Insert key).
+   - Pose with IK (Rigging dialog): Select an end bone, enter target [X, Y, Z],
+     and click Solve and key pose.
+   - Clip settings (gear icon on Timeline):
+     Create new clips, rename clip, set Last frame, FPS, and Linear/Smooth
+     interpolation, enable Previous pose ghost, Copy/Paste/Reset pose,
+     Duplicate/Delete key, or apply Presets (Idle, Walk, Run, Jump, Crouch).
+   - Press Space to play or pause playback.
+
+STEP 7: SAVING, RECOVERY & EXPORTING
+- Save editable project:
+  Ctrl+S (Save) / Ctrl+Shift+S (Save as) writes a .vortex JSON file containing
+  meshes, UVs, embedded textures, embedded reference images, rigs, modifiers,
+  animation clips, and camera/view settings.
+- Auto-recovery & Recents:
+  IndexedDB saves one automatic recovery snapshot after a 1.5 second pause and
+  keeps up to 6 recent project snapshots under File -> Recent projects.
+- Import Model (File -> Import model):
+  Opens GLB, glTF (select external .bin buffers and textures together), or OBJ
+  as a new project.
+- Export Model (Export button or File -> Export model):
+  * GLB  : Best single-file game asset (geometry, textures, skeleton, animation).
+  * glTF : JSON + assets interchange format.
+  * OBJ  : Geometry, normals, and UVs only.
+  * Options: Scale, Selected objects only, Z up, Apply modifiers, Include
+    textures, Include skeleton, Include animation. Reference images are never
+    exported.
+
+
+5. DEFAULT KEYBOARD SHORTCUTS
+--------------------------------------------------------------------------------
+(Editable inside Vortex under Help -> Keyboard shortcuts)
+
+  Toggle Edit / Object mode   : Tab
+  Vertex / Edge / Face        : 1 / 2 / 3
+  Select / Move / Rotate / Scale : Q / G / R / S
+  Extrude / Inset / Knife     : E / I / K
+  Frame selection             : F
+  Select all                  : A
+  Duplicate                   : Shift+D
+  Delete                      : X or Delete
+  Play / Pause animation      : Space
+  Finish trace face           : Enter
+  Cancel drag / tool / dialog : Esc
+  Undo / Redo                 : Ctrl+Z / Ctrl+Shift+Z
+  New / Open project          : Ctrl+N / Ctrl+O
+  Save / Save As              : Ctrl+S / Ctrl+Shift+S
